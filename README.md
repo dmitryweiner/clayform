@@ -125,7 +125,9 @@ piece, skirt down, to print in one go.
 and a picture from a file, raised or engraved, follow the wall: around along
 the arc, up along the silhouette. Waves and roulette fade out under them.
 The worker adds and subtracts their solids with booleans, so the letters
-have sheer edges; until that build arrives, the preview shows a coarse
+have sheer edges — or, with “Letter edges”, rounded or chamfered ones, as
+in Plate Builder (an engraved letter's groove gets a rounded floor, the
+mark a soft relief); until that build arrives, the preview shows a coarse
 imprint.
 
 **A maker's mark** is impressed into the base: a line of text around the

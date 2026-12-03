@@ -248,6 +248,8 @@ export const en: Record<keyof typeof ru, string> = {
   'mark.margin.hint': 'from the edge of the flat base to the letter tops, mm',
   'mark.depth': 'Depth',
   'mark.depth.hint': 'how deep the mark is pressed into the base, mm; a hollow piece limits it to what the base allows',
+  'mark.edge.hint':
+    'soft letter edges, mm: the imprint’s depth falls off along the profile at a letter’s edge, as a stamp with rounded edges leaves it; at most the depth, the logo stays as it is',
   'mark.logo': 'Logo',
   'mark.logo.hint': 'picture in the middle of the base: white is pressed to full depth, black stays',
   'mark.logoFile': 'Picture',

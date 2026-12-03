@@ -698,6 +698,12 @@ async function scenario() {
     ['mark_margin', '30'],
     ['mark_margin', '1.5'],
     ['mark_depth', '1.5'],
+    // мягкий край букв: скругление, затем фаска во всю глубину
+    ['mark_edge', '0.6'],
+    ['mark_edgeProfile', 'chamfer'],
+    ['mark_edge', '1.5'],
+    ['mark_edgeProfile', 'fillet'],
+    ['mark_edge', '0.4'],
     ['mark_start', '180'],
   ]) {
     const tag = await page.locator(`#${id}`).evaluate((n) => n.tagName);

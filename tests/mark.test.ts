@@ -1,7 +1,17 @@
 // Клеймо на донышке: состояние, раскладка строки по кругу, чтение снизу,
 // лого и то, как клеймо садится в изделие, полое изделие, форму и матрицу.
 
-import { sanitizeMark, defaultMark, markText, markLayout, markDepth, markActive, sanitizeMarkRaster, MARK_TEXT_MAX } from '../src/geo/mark';
+import {
+  sanitizeMark,
+  defaultMark,
+  markText,
+  markLayout,
+  markDepth,
+  markActive,
+  sanitizeMarkRaster,
+  MARK_TEXT_MAX,
+  MARK_DEPTH_MAX_MM,
+} from '../src/geo/mark';
 import type { MarkRaster, MarkState } from '../src/geo/mark';
 import { encodeBase64 } from '../src/geo/bytes';
 import { buildVessel, defaultBuildParams, vesselBottom, vesselConcave, vesselGrid } from '../src/geo/build';
@@ -47,6 +57,12 @@ describe('состояние клейма', () => {
     const full = sanitizeMark({ ...mark({ date: '2026-10-18', logo: leftHalfLogo() }) });
     expect(sanitizeMark(full)).toEqual(full);
     expect(full.logo?.sizeMm).toBe(20);
+  });
+
+  it('сглаживание букв: по умолчанию острые края, не больше предела глубины', () => {
+    expect(defaultMark()).toMatchObject({ edgeMm: 0, edgeProfile: 'fillet' });
+    expect(sanitizeMark({ edgeMm: 9, edgeProfile: 'chamfer' })).toMatchObject({ edgeMm: MARK_DEPTH_MAX_MM, edgeProfile: 'chamfer' });
+    expect(sanitizeMark({ edgeMm: -1, edgeProfile: 'round' })).toMatchObject({ edgeMm: 0, edgeProfile: 'fillet' });
   });
 
   it('строка без управляющих символов и не длиннее предела', () => {
@@ -137,6 +153,56 @@ describe('оттиск на дне', () => {
     if (!depth) throw new Error('no depth');
     expect(depth(-0.5, 38)).toBeCloseTo(0.5, 3);
     expect(depth(-0.5, 34)).toBe(0);
+  });
+
+  // штрих 3 мм поперёк: строки 0…29 растра, от края дна внутрь
+  const band = () => strip(300, 50, (_, row) => row < 30);
+  const rTop = 40 - 1.5;
+  /** Глубина в точке ровно на радиусе r, в середине строки (0,4 рад по часовой от «двенадцати», снизу x зеркален). */
+  const onRadius = (depth: (x: number, y: number) => number, r: number): number => depth(-r * Math.sin(0.4), r * Math.cos(0.4));
+
+  it('сглаживание: середина штриха — на полной глубине, к краю глубина спадает по профилю', () => {
+    const depth = markDepth({ state: mark({ edgeMm: 0.5, edgeProfile: 'chamfer' }), strip: band() }, flat);
+    if (!depth) throw new Error('no depth');
+    expect(onRadius(depth, rTop - 1.5)).toBeCloseTo(0.5, 2);
+    // в 0,25 мм от края фаска в 0,5 мм отнимает 0,25
+    expect(onRadius(depth, rTop - 0.25)).toBeCloseTo(0.25, 2);
+    expect(onRadius(depth, rTop - 0.45)).toBeCloseTo(0.45, 2);
+    // скругление глубже фаски у края: четверть круга идёт над её прямой
+    const round = markDepth({ state: mark({ edgeMm: 0.5 }), strip: band() }, flat);
+    if (!round) throw new Error('no depth');
+    expect(onRadius(round, rTop - 0.25)).toBeGreaterThan(0.25 + 0.1);
+    expect(onRadius(round, rTop - 1.5)).toBeCloseTo(0.5, 2);
+  });
+
+  it('сглаживание глубже оттиска — во всю его глубину, острые края — прежний оттиск', () => {
+    const at = (over: Partial<MarkState>) => {
+      const depth = markDepth({ state: mark(over), strip: band() }, flat);
+      if (!depth) throw new Error('no depth');
+      return [rTop - 0.05, rTop - 0.25, rTop - 1.5].map((r) => onRadius(depth, r));
+    };
+    expect(at({ edgeMm: 1.5 })).toEqual(at({ edgeMm: 0.5 }));
+    expect(at({ edgeMm: 0, edgeProfile: 'chamfer' })).toEqual(at({}));
+    expect(at({})[0]).toBeCloseTo(0.5, 3);
+  });
+
+  it('ужатая строка: расстояние до края меряется на дне, после ужатия', () => {
+    // строка вдвое длиннее, чем влезет, — растр ужат примерно вдвое
+    const long = strip(6000, 50, (_, row) => row < 30);
+    const input = { state: mark({ edgeMm: 0.5, edgeProfile: 'chamfer' }), strip: long };
+    const layout = markLayout(input.state, long, flat);
+    const depth = markDepth(input, flat);
+    if (!depth || !layout) throw new Error('no depth');
+    expect(layout.scale).toBeLessThan(0.7);
+    // в 0,25 мм от края дна — всё ещё 0,25 мм фаски
+    expect(onRadius(depth, layout.rOut - 0.25)).toBeCloseTo(0.25, 1);
+  });
+
+  it('лого сглаживание не трогает', () => {
+    const plain = markDepth({ state: mark({ text: '', logo: leftHalfLogo() }), strip: null }, flat);
+    const edged = markDepth({ state: mark({ text: '', logo: leftHalfLogo(), edgeMm: 0.5 }), strip: null }, flat);
+    if (!plain || !edged) throw new Error('no depth');
+    for (const x of [0.2, 1, 5]) expect(edged(x, 0)).toBe(plain(x, 0));
   });
 
   it('лого по центру, как видно снизу', () => {
