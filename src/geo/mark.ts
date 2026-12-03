@@ -10,13 +10,38 @@
 // зеркальна: точка, которую смотрящий видит в (X, Y), лежит в (−X, Y).
 // Строка идёт по часовой стрелке от угла начала, отсчитанного по часовой от
 // «двенадцати» — всё как видно снизу.
+//
+// Сглаживание букв (`geo/letterEdge.ts`) у клейма — мягкий профиль рельефа:
+// глубина у края буквы спадает по профилю кита (`edgeInset`) в зависимости
+// от расстояния до контура (`geo/distance.ts`), как у оттиска штампа со
+// скруглёнными краями. Лого — картинка, его оно не трогает.
 
+import type { EdgeProfile } from 'maker-kit/core/edges';
+import { edgeInset } from 'maker-kit/core/edges';
 import type { CapSpec } from './bottom';
+import { insideDistance } from './distance';
+import type { LetterEdge } from './letterEdge';
+import { defaultLetterEdge, letterEdgeMm, sanitizeLetterEdge } from './letterEdge';
 import type { Message } from './message';
 import type { DecodedImage, RouletteImage } from './roulette';
 import { decodeImage, sanitizeImage } from './roulette';
 
-export const MARK_FONTS = ['rubik', 'ptSerif', 'comfortaa', 'oswald'] as const;
+/** Шрифты надписей — набор plate-builder и его порядок в списке. */
+export const MARK_FONTS = [
+  'rubik',
+  'oswald',
+  'ptSerif',
+  'comfortaa',
+  'marckScript',
+  'frankRuhl',
+  'lobster',
+  'playfair',
+  'russoOne',
+  'rubikBubbles',
+  'pacifico',
+  'bonaNova',
+  'pressStart',
+] as const;
 export type MarkFont = (typeof MARK_FONTS)[number];
 
 export const MARK_TEXT_MAX = 60;
@@ -38,7 +63,8 @@ export interface MarkLogo {
   sizeMm: number;
 }
 
-export interface MarkState {
+/** Сглаживание букв строки — мягкий профиль оттиска, не глубже самого оттиска. */
+export interface MarkState extends LetterEdge {
   on: boolean;
   text: string;
   font: MarkFont;
@@ -97,6 +123,7 @@ export function defaultMark(): MarkState {
     marginMm: 1.5,
     depthMm: 0.5,
     logo: null,
+    ...defaultLetterEdge(),
   };
 }
 
@@ -155,6 +182,8 @@ export function sanitizeMark(raw: unknown): MarkState {
     marginMm: clamp(num(source.marginMm, fallback.marginMm), 0, MARK_MARGIN_MAX_MM),
     depthMm: clamp(num(source.depthMm, fallback.depthMm), MARK_DEPTH_MIN_MM, MARK_DEPTH_MAX_MM),
     logo: sanitizeLogo(source.logo),
+    // клеймо, сохранённое до сглаживания, — с острыми краями
+    ...sanitizeLetterEdge(source, MARK_DEPTH_MAX_MM),
   };
 }
 
@@ -237,6 +266,33 @@ function sample(pixels: Uint8Array, w: number, h: number, col: number, row: numb
   return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
 }
 
+/** Поле расстояний до края букв — одно на растр строки. */
+const distances = new WeakMap<MarkRaster, Float32Array>();
+let softCache: { strip: MarkRaster; key: string; pixels: Uint8Array } | null = null;
+
+/**
+ * Строка с мягкими краями: покрытие пикселя, умноженное на долю глубины,
+ * что остаётся там после спада по профилю. Расстояние до края буквы — в мм
+ * на дне, то есть уже с ужатием строки (`mmPerPx`). Частично покрытые
+ * пиксели у контура — снаружи: у них спад полный.
+ */
+function softStrip(strip: MarkRaster, edgeMm: number, profile: EdgeProfile, depthMm: number, mmPerPx: number): Uint8Array {
+  const key = `${edgeMm}|${profile}|${depthMm}|${mmPerPx}`;
+  if (softCache?.strip === strip && softCache.key === key) return softCache.pixels;
+  let distance = distances.get(strip);
+  if (!distance) {
+    distance = insideDistance(strip.pixels, strip.w, strip.h);
+    distances.set(strip, distance);
+  }
+  const pixels = new Uint8Array(strip.pixels.length);
+  for (let i = 0; i < pixels.length; i++) {
+    const keep = 1 - edgeInset(edgeMm, profile, distance[i] * mmPerPx) / depthMm;
+    pixels[i] = Math.round(strip.pixels[i] * keep);
+  }
+  softCache = { strip, key, pixels };
+  return pixels;
+}
+
 let logoCache: { data: string; decoded: DecodedImage | null } | null = null;
 
 /** Декодированное лого; одна картинка на сеанс — не декодировать на каждом кадре. */
@@ -262,6 +318,8 @@ export function markDepth(input: MarkInput, flatMm: number): ((x: number, y: num
   const start = (mark.startDeg * Math.PI) / 180;
   const rMid = layout ? (layout.rIn + layout.rOut) / 2 : 0;
   const stripPx = layout && strip ? strip.mmPerPx * layout.scale : 1;
+  const edgeMm = letterEdgeMm(mark.edgeMm, mark.depthMm);
+  const stripPixels = strip && edgeMm > 0 ? softStrip(strip, edgeMm, mark.edgeProfile, mark.depthMm, stripPx) : strip?.pixels;
   const tilt = ((mark.logo?.angleDeg ?? 0) * Math.PI) / 180;
   const cos = Math.cos(tilt);
   const sin = Math.sin(tilt);
@@ -276,7 +334,7 @@ export function markDepth(input: MarkInput, flatMm: number): ((x: number, y: num
       const r = Math.hypot(X, Y);
       if (r >= layout.rIn && r <= layout.rOut) {
         const along = (((Math.atan2(X, Y) - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-        value = sample(strip.pixels, strip.w, strip.h, (along * rMid) / stripPx, (layout.rOut - r) / stripPx);
+        value = sample(stripPixels ?? strip.pixels, strip.w, strip.h, (along * rMid) / stripPx, (layout.rOut - r) / stripPx);
       }
     }
     if (logo) {

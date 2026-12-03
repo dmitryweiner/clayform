@@ -2,6 +2,7 @@
 // идемпотентны и держат пределы; старое состояние без полей — выключено.
 
 import { defaultSideText, sanitizeSideText, sideTextLines, SIDE_TEXT_MAX, SIDE_TEXT_SIZE, DECAL_LIMITS } from '../src/geo/sideText';
+import { LETTER_EDGE_MAX_MM, letterEdgeMm } from '../src/geo/letterEdge';
 import { defaultSideImage, sanitizeSideImage, SIDE_IMAGE_MAX_PX, SIDE_IMAGE_SIZE } from '../src/geo/sideImage';
 import { sanitizeState } from '../src/state/schema';
 import { encodeBase64 } from '../src/geo/bytes';
@@ -24,6 +25,21 @@ describe('текст на боку', () => {
     expect(state.heightAt).toBe(1);
     expect(state.depthMm).toBe(DECAL_LIMITS.depthMm.min);
     expect(state.font).toBe('rubik');
+  });
+
+  it('сглаживание букв: по умолчанию острые края, 0…5 мм, скругление или фаска', () => {
+    expect(defaultSideText()).toMatchObject({ edgeMm: 0, edgeProfile: 'fillet' });
+    expect(sanitizeSideText({ edgeMm: 999, edgeProfile: 'chamfer' })).toMatchObject({ edgeMm: LETTER_EDGE_MAX_MM, edgeProfile: 'chamfer' });
+    expect(sanitizeSideText({ edgeMm: -1, edgeProfile: 'round' })).toMatchObject({ edgeMm: 0, edgeProfile: 'fillet' });
+    // глубина сглаживание не стирает: проход через 0 (выпуклое ↔ вдавленное) его сохраняет
+    expect(sanitizeSideText({ edgeMm: 2, depthMm: 0 }).edgeMm).toBe(2);
+  });
+
+  it('действующее сглаживание — не больше глубины, со знаком или без', () => {
+    expect(letterEdgeMm(2, 1.5)).toBe(1.5);
+    expect(letterEdgeMm(2, -0.8)).toBe(0.8);
+    expect(letterEdgeMm(0.5, -3)).toBe(0.5);
+    expect(letterEdgeMm(0.5, 0)).toBe(0);
   });
 
   it('не больше трёх строк и предела символов, без управляющих символов', () => {

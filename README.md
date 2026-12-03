@@ -125,11 +125,14 @@ piece, skirt down, to print in one go.
 and a picture from a file, raised or engraved, follow the wall: around along
 the arc, up along the silhouette. Waves and roulette fade out under them.
 The worker adds and subtracts their solids with booleans, so the letters
-have sheer edges; until that build arrives, the preview shows a coarse
+have sheer edges — or, with “Letter edges”, rounded or chamfered ones, as
+in Plate Builder (an engraved letter's groove gets a rounded floor, the
+mark a soft relief); until that build arrives, the preview shows a coarse
 imprint.
 
 **A maker's mark** is impressed into the base: a line of text around the
-edge (four free fonts with Cyrillic — Rubik, PT Serif, Comfortaa, Oswald),
+edge (thirteen free fonts, Plate Builder's set — Rubik, Oswald, PT Serif,
+Comfortaa, Lobster, Playfair Display, Press Start 2P and others),
 optionally followed by the date, and an uploaded logo in the middle
 (brightness is depth, with rotation and size). It reads on the upturned
 piece; “Show base” turns the camera there. The mark travels everywhere the

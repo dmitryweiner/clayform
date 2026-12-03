@@ -686,10 +686,11 @@ async function scenario() {
   if (!(await page.locator('#decorCards #card_mark #card_markLogo').count())) errors.push('[mark] нет подблока лого в «Надписях»');
   await setOn('mark', true);
   await page.fill('#mark_text', 'Мастерская');
+  // все тринадцать шрифтов списка (набор plate-builder), последним — Rubik
+  const fontIds = await page.$$eval('#mark_font option', (options) => options.map((o) => o.value));
+  if (fontIds.length !== 13) errors.push(`[mark] шрифтов в списке ${fontIds.length}, ожидалось 13`);
   for (const [id, value] of [
-    ['mark_font', 'ptSerif'],
-    ['mark_font', 'comfortaa'],
-    ['mark_font', 'oswald'],
+    ...fontIds.filter((font) => font !== 'rubik').map((font) => ['mark_font', font]),
     ['mark_font', 'rubik'],
     ['mark_size', '2'],
     ['mark_size', '15'],
@@ -697,6 +698,12 @@ async function scenario() {
     ['mark_margin', '30'],
     ['mark_margin', '1.5'],
     ['mark_depth', '1.5'],
+    // мягкий край букв: скругление, затем фаска во всю глубину
+    ['mark_edge', '0.6'],
+    ['mark_edgeProfile', 'chamfer'],
+    ['mark_edge', '1.5'],
+    ['mark_edgeProfile', 'fillet'],
+    ['mark_edge', '0.4'],
     ['mark_start', '180'],
   ]) {
     const tag = await page.locator(`#${id}`).evaluate((n) => n.tagName);
@@ -836,6 +843,33 @@ async function scenario() {
     if (blockers) errors.push(`[decor:${name}] blockers="${blockers}"`);
     if (shotsDir) await page.screenshot({ path: `${shotsDir}/decor-${name}.png` });
   }
+  // Сглаживание букв: выпуклые — верхняя кромка, вдавленные — края дна
+  // канавки (террасы кита); точная сборка замкнута, STL выгружается.
+  // Профиль виден только при сглаживании больше 0.
+  await setOn('image', false);
+  if (await page.locator('#text_edgeProfile').isVisible()) errors.push('[decor:edge] профиль виден без сглаживания');
+  for (const [id, value] of [
+    ['text_depth', '1.5'],
+    ['text_edge', '1'],
+    ['text_edgeProfile', 'chamfer'],
+    ['text_depth', '-1'],
+    ['text_edgeProfile', 'fillet'],
+  ]) {
+    if (id.endsWith('Profile')) await page.selectOption(`#${id}`, value);
+    else {
+      await page.fill(`#${id}_n`, value);
+      await page.press(`#${id}_n`, 'Enter');
+    }
+    const verdict = await settledVerdict(page);
+    if (!verdict.includes('замкнуто ✓')) errors.push(`[decor:edge:${id}=${value}] audit="${verdict}"`);
+  }
+  if (!(await page.locator('#text_edgeProfile').isVisible())) errors.push('[decor:edge] профиль не виден при сглаживании');
+  if (shotsDir) await page.screenshot({ path: `${shotsDir}/decor-edge.png` });
+  await expectDownloads(1, 'decor-edge');
+  await page.fill('#text_edge_n', '0');
+  await page.press('#text_edge_n', 'Enter');
+  await setOn('image', true);
+
   // у самого дна текст обрезается, вдавленный глубже стенки — ужимается; панель говорит об обоих
   await page.fill('#text_height_n', '0');
   await page.press('#text_height_n', 'Enter');

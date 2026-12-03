@@ -5,8 +5,11 @@
 
 import type { MarkFont } from './mark';
 import { MARK_FONTS } from './mark';
+import type { LetterEdge } from './letterEdge';
+import { defaultLetterEdge, LETTER_EDGE_MAX_MM, sanitizeLetterEdge } from './letterEdge';
 
-export interface SideTextState {
+/** Сглаживание букв (`geo/letterEdge.ts`) — у выпуклых верхняя кромка, у вдавленных края дна. */
+export interface SideTextState extends LetterEdge {
   on: boolean;
   /** строки через перевод строки */
   text: string;
@@ -36,7 +39,7 @@ export const DECAL_LIMITS = {
 export const SIDE_TEXT_SIZE = { min: 3, max: 60 } as const;
 
 export function defaultSideText(): SideTextState {
-  return { on: false, text: '', font: 'rubik', sizeMm: 10, angleDeg: 0, heightAt: 0.5, depthMm: 1 };
+  return { on: false, text: '', font: 'rubik', sizeMm: 10, angleDeg: 0, heightAt: 0.5, depthMm: 1, ...defaultLetterEdge() };
 }
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -77,6 +80,8 @@ export function sanitizeSideText(raw: unknown): SideTextState {
     font: MARK_FONTS.find((font) => font === source.font) ?? fallback.font,
     sizeMm: clamp(num(source.sizeMm, fallback.sizeMm), SIDE_TEXT_SIZE.min, SIDE_TEXT_SIZE.max),
     ...sanitizePlacement(source, fallback),
+    // текст, сохранённый до сглаживания, — с острыми краями
+    ...sanitizeLetterEdge(source, LETTER_EDGE_MAX_MM),
   };
 }
 

@@ -11,6 +11,7 @@ import type { Change, Control } from './controls';
 import { renderControls } from './controls';
 import { t } from '../i18n';
 import { MARK_FONT_FILES } from './fonts';
+import { letterEdgeControls } from './letterEdge';
 
 interface Placement {
   angleDeg: number;
@@ -88,12 +89,13 @@ const TEXT_CONTROLS: Control<SideTextState>[] = [
     label: 'mark.size',
     hint: 'sideText.size.hint',
     ...SIDE_TEXT_SIZE,
-    step: 0.5,
+    step: 0.1,
     unit: 'unit.mm',
     get: (s) => s.sizeMm,
     set: (s, v) => ({ ...s, sizeMm: v }),
   },
   ...placementControls<SideTextState>(),
+  ...letterEdgeControls<SideTextState>('sideText.edge.hint'),
 ];
 
 const IMAGE_CONTROLS: Control<SideImageState>[] = [

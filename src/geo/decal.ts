@@ -14,6 +14,7 @@
 // (модельная −y, между ручкой при x < 0 и носиком при x > 0), плюс — к
 // носику; высота — доля высоты центра надписи.
 
+import type { EdgeProfile } from 'maker-kit/core/edges';
 import type { TextRaster } from 'maker-kit/core/raster';
 import { sampleField } from 'maker-kit/core/raster';
 import type { ProfileDef } from './profiles';
@@ -35,6 +36,11 @@ export interface Decal {
   depthMm: number;
   /** выше этого, мм от дна, надпись срезается: там начинается заглаженная кромка */
   topMm: number;
+  /**
+   * Сглаживание букв текста, мм — уже не больше глубины; нет поля — острые
+   * края, тело прежнее.
+   */
+  edge?: { sizeMm: number; profile: EdgeProfile };
 }
 
 /** Ниже этого, мм от дна, надписи нет: там дно и его скругление. */

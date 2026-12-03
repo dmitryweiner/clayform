@@ -248,6 +248,8 @@ export const en: Record<keyof typeof ru, string> = {
   'mark.margin.hint': 'from the edge of the flat base to the letter tops, mm',
   'mark.depth': 'Depth',
   'mark.depth.hint': 'how deep the mark is pressed into the base, mm; a hollow piece limits it to what the base allows',
+  'mark.edge.hint':
+    'soft letter edges, mm: the imprint’s depth falls off along the profile at a letter’s edge, as a stamp with rounded edges leaves it; at most the depth, the logo stays as it is',
   'mark.logo': 'Logo',
   'mark.logo.hint': 'picture in the middle of the base: white is pressed to full depth, black stays',
   'mark.logoFile': 'Picture',
@@ -268,6 +270,12 @@ export const en: Record<keyof typeof ru, string> = {
   'sideText.text': 'Text',
   'sideText.text.hint': 'up to three lines; Enter starts a new one',
   'sideText.size.hint': 'capital letter height, mm; below 4 mm it reads poorly in clay',
+  'sideText.edge.hint':
+    'rounds or chamfers the letters’ edges, mm: a raised letter’s top edge, an engraved one’s groove floor; at most the depth',
+  'letterEdge.label': 'Letter edges',
+  'letterEdge.profile': 'Edge profile',
+  'letterEdge.fillet': 'Rounded',
+  'letterEdge.chamfer': 'Chamfer 45°',
   'sideImage.title': 'Picture',
   'sideImage.desc': 'A picture on the side: white goes full depth, black stays as the plain wall.',
   'sideImage.file.hint': 'any file, scaled down to 256 pixels on its long side, in greys',

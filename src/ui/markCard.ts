@@ -20,6 +20,7 @@ import type { Change, Control } from './controls';
 import { renderControls } from './controls';
 import { t } from '../i18n';
 import { MARK_FONT_FILES } from './fonts';
+import { letterEdgeControls } from './letterEdge';
 
 const hasLogo = (s: MarkState): boolean => s.logo !== null;
 
@@ -75,7 +76,7 @@ const MARK_CONTROLS: Control<MarkState>[] = [
     label: 'mark.size',
     min: MARK_SIZE_MIN_MM,
     max: MARK_SIZE_MAX_MM,
-    step: 0.5,
+    step: 0.1,
     hint: 'mark.size.hint',
     get: (s) => s.sizeMm,
     set: (s, v) => ({ ...s, sizeMm: v }),
@@ -102,6 +103,7 @@ const MARK_CONTROLS: Control<MarkState>[] = [
     get: (s) => s.depthMm,
     set: (s, v) => ({ ...s, depthMm: v }),
   },
+  ...letterEdgeControls<MarkState>('mark.edge.hint'),
 ];
 
 /** Подблок «Лого»: картинка с ✕ рядом с «Файл…», инверсия, поворот, размер. */
