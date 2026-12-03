@@ -129,7 +129,8 @@ have sheer edges; until that build arrives, the preview shows a coarse
 imprint.
 
 **A maker's mark** is impressed into the base: a line of text around the
-edge (four free fonts with Cyrillic — Rubik, PT Serif, Comfortaa, Oswald),
+edge (thirteen free fonts, Plate Builder's set — Rubik, Oswald, PT Serif,
+Comfortaa, Lobster, Playfair Display, Press Start 2P and others),
 optionally followed by the date, and an uploaded logo in the middle
 (brightness is depth, with rotation and size). It reads on the upturned
 piece; “Show base” turns the camera there. The mark travels everywhere the

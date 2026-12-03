@@ -686,10 +686,11 @@ async function scenario() {
   if (!(await page.locator('#decorCards #card_mark #card_markLogo').count())) errors.push('[mark] нет подблока лого в «Надписях»');
   await setOn('mark', true);
   await page.fill('#mark_text', 'Мастерская');
+  // все тринадцать шрифтов списка (набор plate-builder), последним — Rubik
+  const fontIds = await page.$$eval('#mark_font option', (options) => options.map((o) => o.value));
+  if (fontIds.length !== 13) errors.push(`[mark] шрифтов в списке ${fontIds.length}, ожидалось 13`);
   for (const [id, value] of [
-    ['mark_font', 'ptSerif'],
-    ['mark_font', 'comfortaa'],
-    ['mark_font', 'oswald'],
+    ...fontIds.filter((font) => font !== 'rubik').map((font) => ['mark_font', font]),
     ['mark_font', 'rubik'],
     ['mark_size', '2'],
     ['mark_size', '15'],

@@ -16,7 +16,22 @@ import type { Message } from './message';
 import type { DecodedImage, RouletteImage } from './roulette';
 import { decodeImage, sanitizeImage } from './roulette';
 
-export const MARK_FONTS = ['rubik', 'ptSerif', 'comfortaa', 'oswald'] as const;
+/** Шрифты надписей — набор plate-builder и его порядок в списке. */
+export const MARK_FONTS = [
+  'rubik',
+  'oswald',
+  'ptSerif',
+  'comfortaa',
+  'marckScript',
+  'frankRuhl',
+  'lobster',
+  'playfair',
+  'russoOne',
+  'rubikBubbles',
+  'pacifico',
+  'bonaNova',
+  'pressStart',
+] as const;
 export type MarkFont = (typeof MARK_FONTS)[number];
 
 export const MARK_TEXT_MAX = 60;
