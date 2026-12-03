@@ -268,6 +268,12 @@ export const en: Record<keyof typeof ru, string> = {
   'sideText.text': 'Text',
   'sideText.text.hint': 'up to three lines; Enter starts a new one',
   'sideText.size.hint': 'capital letter height, mm; below 4 mm it reads poorly in clay',
+  'sideText.edge.hint':
+    'rounds or chamfers the letters’ edges, mm: a raised letter’s top edge, an engraved one’s groove floor; at most the depth',
+  'letterEdge.label': 'Letter edges',
+  'letterEdge.profile': 'Edge profile',
+  'letterEdge.fillet': 'Rounded',
+  'letterEdge.chamfer': 'Chamfer 45°',
   'sideImage.title': 'Picture',
   'sideImage.desc': 'A picture on the side: white goes full depth, black stays as the plain wall.',
   'sideImage.file.hint': 'any file, scaled down to 256 pixels on its long side, in greys',

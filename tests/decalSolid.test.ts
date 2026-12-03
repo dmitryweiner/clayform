@@ -79,6 +79,34 @@ describe('текст на боку', () => {
     expect(plain.volume - report.volume).toBeLessThan(110);
   });
 
+  it('выпуклый со сглаживанием: замкнут, высота та же, фаска срезала кромку по всему контуру', () => {
+    const sharp = build(cup({ sideText: text({ depthMm: 1.5 }) }));
+    const { mesh, report } = build(cup({ sideText: text({ depthMm: 1.5, edgeMm: 1, edgeProfile: 'chamfer' }) }));
+    expect(report.watertight).toBe(true);
+    // фаска 1 мм срезает r²/2 по контуру бруска в 28 мм — около 14 мм³
+    const cut = sharp.report.volume - report.volume;
+    expect(cut).toBeGreaterThan(9);
+    expect(cut).toBeLessThan(19);
+    // верх бруска шириной 4 мм — больше двух фасок: он остаётся на полной высоте
+    expect(reachAtFront(mesh.positions) - reachAtFront(buildPlainFront())).toBeGreaterThan(1.3);
+  });
+
+  it('вдавленный со сглаживанием: замкнут, края дна канавки скошены — вынуто меньше', () => {
+    const sharp = build(cup({ sideText: text({ depthMm: -1 }) }));
+    const { report, plain } = build(cup({ sideText: text({ depthMm: -1, edgeMm: 1, edgeProfile: 'chamfer' }) }));
+    expect(report.watertight).toBe(true);
+    const less = plain.volume - sharp.report.volume - (plain.volume - report.volume);
+    expect(less).toBeGreaterThan(9);
+    expect(less).toBeLessThan(19);
+  });
+
+  it('скругление глубже надписи — во всю её глубину, не больше', () => {
+    const deep = build(cup({ sideText: text({ depthMm: 1, edgeMm: 5 }) })).report;
+    const full = build(cup({ sideText: text({ depthMm: 1, edgeMm: 1 }) })).report;
+    expect(deep.watertight).toBe(true);
+    expect(deep.volume).toBeCloseTo(full.volume, 3);
+  });
+
   it('через шов u = 0 (носик, 90°) — замкнут', () => {
     const { report, plain } = build(cup({ sideText: text({ angleDeg: 90, depthMm: 1 }) }));
     expect(report.watertight).toBe(true);
@@ -142,6 +170,12 @@ describe('без надписей', () => {
   it('выключенные текст и картинка не трогают сборку: параметры те же, что без них', () => {
     const state = cup({ sideText: text({ on: false }), sideImage: { ...halves(), on: false } });
     expect(toBuildParams(state, 96, { sideText: bar() })).toEqual(toBuildParams(cup(), 96));
+  });
+
+  it('острые края — тело прежнее: в сборку сглаживание не идёт', () => {
+    const [decal] = toBuildParams(cup({ sideText: text({ depthMm: 1, edgeProfile: 'chamfer' }) }), 96, { sideText: bar() }).decals ?? [];
+    expect(decal).toBeDefined();
+    expect(decal && 'edge' in decal).toBe(false);
   });
 
   it('нулевая глубина — надписи нет', () => {

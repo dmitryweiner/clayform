@@ -5,8 +5,10 @@
 // хордой сквозь стенку.
 //
 // Текст — контуры букв, выдавленные призмой: отвесные края, как у
-// plate-builder. Картинка — поле высот (`3d/heightfield` кита): белое — на
-// всю глубину.
+// plate-builder; со сглаживанием — террасами кита (`csg/terraces`), верхняя
+// кромка скруглена или срезана фаской, а вдавленное — то же тело,
+// отражённое по нормали: края дна канавки. Картинка — поле высот
+// (`3d/heightfield` кита): белое — на всю глубину.
 //
 // Выпуклое тело уходит основанием в стенку и прибавляется к оболочке;
 // вдавленное — резец от дна оттиска до воздуха снаружи, его вычитают.
@@ -20,6 +22,8 @@
 import type { CrossSection, Manifold } from 'manifold-3d';
 import type { CsgApi, CsgScope } from 'maker-kit/csg/manifold';
 import { toManifold } from 'maker-kit/csg/manifold';
+import { EDGE_STEP } from 'maker-kit/core/edges';
+import { topEdgePrism } from 'maker-kit/csg/terraces';
 import { traceContours } from 'maker-kit/core/raster';
 import { heightfieldMesh } from 'maker-kit/3d/heightfield';
 import type { Decal, DecalLayout, Rect } from './decal';
@@ -83,6 +87,9 @@ const embed = (wallMm: number): number => Math.min(EMBED_MM, wallMm / 2);
 /**
  * Текст призмой из контуров букв. Глубина вдавленного уже зажата стенкой
  * (`stateDecals`); основание выпуклого — не глубже половины стенки.
+ * Сглаженный — призма кита с верхней кромкой по профилю (`topEdgePrism`):
+ * выпуклый — от основания в стенке до своей высоты, вдавленный — так же от
+ * воздуха снаружи до дна оттиска и отражённый по z, кромка уходит на дно.
  */
 function textSolid(csg: CsgApi, scope: CsgScope, decal: Decal, layout: DecalLayout, o: DecalSolidOptions): Manifold | null {
   if (decal.art.kind !== 'text') return null;
@@ -94,7 +101,15 @@ function textSolid(csg: CsgApi, scope: CsgScope, decal: Decal, layout: DecalLayo
   const letters = scope.keep(new csg.CrossSection(rings, 'Positive'));
   const inside = scope.keep(letters.intersect(rectSection(csg, scope, layout.room)));
   if (inside.isEmpty()) return null;
-  const [z0, z1] = decal.depthMm > 0 ? [-embed(o.wallMm), decal.depthMm] : [decal.depthMm, CLEAR_MM];
+  const raised = decal.depthMm > 0;
+  if (decal.edge) {
+    const { sizeMm, profile } = decal.edge;
+    const z0 = raised ? -embed(o.wallMm) : -CLEAR_MM;
+    const top = Math.abs(decal.depthMm);
+    const prism = topEdgePrism(csg, scope, inside, { z0, top, size: sizeMm, profile, step: EDGE_STEP[o.fine ? 'export' : 'preview'] });
+    return raised ? prism : scope.keep(prism.mirror([0, 0, 1]));
+  }
+  const [z0, z1] = raised ? [-embed(o.wallMm), decal.depthMm] : [decal.depthMm, CLEAR_MM];
   return scope.keep(scope.keep(inside.extrude(z1 - z0)).translate([0, 0, z0]));
 }
 

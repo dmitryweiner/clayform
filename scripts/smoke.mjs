@@ -837,6 +837,33 @@ async function scenario() {
     if (blockers) errors.push(`[decor:${name}] blockers="${blockers}"`);
     if (shotsDir) await page.screenshot({ path: `${shotsDir}/decor-${name}.png` });
   }
+  // Сглаживание букв: выпуклые — верхняя кромка, вдавленные — края дна
+  // канавки (террасы кита); точная сборка замкнута, STL выгружается.
+  // Профиль виден только при сглаживании больше 0.
+  await setOn('image', false);
+  if (await page.locator('#text_edgeProfile').isVisible()) errors.push('[decor:edge] профиль виден без сглаживания');
+  for (const [id, value] of [
+    ['text_depth', '1.5'],
+    ['text_edge', '1'],
+    ['text_edgeProfile', 'chamfer'],
+    ['text_depth', '-1'],
+    ['text_edgeProfile', 'fillet'],
+  ]) {
+    if (id.endsWith('Profile')) await page.selectOption(`#${id}`, value);
+    else {
+      await page.fill(`#${id}_n`, value);
+      await page.press(`#${id}_n`, 'Enter');
+    }
+    const verdict = await settledVerdict(page);
+    if (!verdict.includes('замкнуто ✓')) errors.push(`[decor:edge:${id}=${value}] audit="${verdict}"`);
+  }
+  if (!(await page.locator('#text_edgeProfile').isVisible())) errors.push('[decor:edge] профиль не виден при сглаживании');
+  if (shotsDir) await page.screenshot({ path: `${shotsDir}/decor-edge.png` });
+  await expectDownloads(1, 'decor-edge');
+  await page.fill('#text_edge_n', '0');
+  await page.press('#text_edge_n', 'Enter');
+  await setOn('image', true);
+
   // у самого дна текст обрезается, вдавленный глубже стенки — ужимается; панель говорит об обоих
   await page.fill('#text_height_n', '0');
   await page.press('#text_height_n', 'Enter');

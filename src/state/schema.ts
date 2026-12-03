@@ -24,6 +24,7 @@ import type { ConcaveState } from '../geo/concave';
 import { defaultConcave, sanitizeConcave } from '../geo/concave';
 import type { SideTextState } from '../geo/sideText';
 import { defaultSideText, sanitizeSideText } from '../geo/sideText';
+import { letterEdgeMm } from '../geo/letterEdge';
 import type { SideImageState } from '../geo/sideImage';
 import { defaultSideImage, sanitizeSideImage } from '../geo/sideImage';
 import type { Decal } from '../geo/decal';
@@ -198,12 +199,16 @@ export function stateDecals(state: AppState, sideText: TextRaster | null): Decal
   const decals: Decal[] = [];
   const text = state.sideText;
   if (text.on && sideText && text.depthMm !== 0) {
+    const depthMm = Math.max(text.depthMm, floor);
+    const edgeMm = letterEdgeMm(text.edgeMm, depthMm);
     decals.push({
       art: { kind: 'text', raster: sideText },
       angleDeg: text.angleDeg,
       heightAt: text.heightAt,
-      depthMm: Math.max(text.depthMm, floor),
+      depthMm,
       topMm,
+      // острые края — тело прежнее
+      ...(edgeMm > 0 ? { edge: { sizeMm: edgeMm, profile: text.edgeProfile } } : {}),
     });
   }
   const image = state.sideImage;
