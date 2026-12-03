@@ -54,6 +54,16 @@ describe('группа «Надписи»', () => {
     expect(host.querySelector('#text_text')?.tagName).toBe('TEXTAREA');
   });
 
+  it('кегль текста шагает по 0,1 мм', () => {
+    const { host, text } = setup();
+    const inc = host.querySelector('#text_size_inc');
+    if (!(inc instanceof HTMLButtonElement)) throw new Error('no +');
+    inc.click();
+    expect(text().sizeMm).toBeCloseTo(10.1, 9);
+    expect(host.querySelector<HTMLInputElement>('#text_size_n')?.value).toBe('10.1');
+    expect(host.querySelector<HTMLInputElement>('#text_size')?.step).toBe('0.1');
+  });
+
   it('у картинки — файл с ✕, инверсия, размер и положение; ✕ убирает картинку', () => {
     const { host, picture } = setup({ ...defaultSideImage(), on: true, image: IMAGE });
     for (const id of [

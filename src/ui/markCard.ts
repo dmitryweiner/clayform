@@ -75,7 +75,7 @@ const MARK_CONTROLS: Control<MarkState>[] = [
     label: 'mark.size',
     min: MARK_SIZE_MIN_MM,
     max: MARK_SIZE_MAX_MM,
-    step: 0.5,
+    step: 0.1,
     hint: 'mark.size.hint',
     get: (s) => s.sizeMm,
     set: (s, v) => ({ ...s, sizeMm: v }),

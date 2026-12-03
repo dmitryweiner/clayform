@@ -88,7 +88,7 @@ const TEXT_CONTROLS: Control<SideTextState>[] = [
     label: 'mark.size',
     hint: 'sideText.size.hint',
     ...SIDE_TEXT_SIZE,
-    step: 0.5,
+    step: 0.1,
     unit: 'unit.mm',
     get: (s) => s.sizeMm,
     set: (s, v) => ({ ...s, sizeMm: v }),

@@ -56,6 +56,16 @@ describe('карточка клейма', () => {
     expect(host.querySelector('#card_markLogo')?.classList.contains('on')).toBe(false);
   });
 
+  it('кегль шагает по 0,1 мм', () => {
+    const { host, mark } = setup({ ...defaultMark(), on: true });
+    const inc = host.querySelector('#mark_size_inc');
+    if (!(inc instanceof HTMLButtonElement)) throw new Error('no +');
+    inc.click();
+    expect(mark().sizeMm).toBeCloseTo(5.1, 9);
+    expect(host.querySelector<HTMLInputElement>('#mark_size_n')?.value).toBe('5.1');
+    expect(host.querySelector<HTMLInputElement>('#mark_size')?.step).toBe('0.1');
+  });
+
   it('без лого ✕ нет, подблок свёрнут', () => {
     const { host } = setup({ ...defaultMark(), on: true });
     const remove = host.querySelector('#mark_logoRemove');
