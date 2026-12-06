@@ -54,13 +54,14 @@ describe('группа «Надписи»', () => {
     expect(host.querySelector('#text_text')?.tagName).toBe('TEXTAREA');
   });
 
-  it('сглаживание букв — после глубины, не больше её; профиль — только при сглаживании', () => {
+  it('сглаживание букв — после глубины, не больше её половины; профиль — только при сглаживании', () => {
     const { host, text } = setup();
     const ids = [...host.querySelectorAll('#card_text input, #card_text select, #card_text textarea')].map((n) => n.id);
     expect(ids.indexOf('text_edge')).toBeGreaterThan(ids.indexOf('text_depth_n'));
     const edge = host.querySelector<HTMLInputElement>('#text_edge');
     const profileRow = host.querySelector('#text_edgeProfile')?.closest('.row');
-    expect(edge?.max).toBe('1');
+    // глубина 1 мм: верху букв и основанию — по половине
+    expect(edge?.max).toBe('0.5');
     expect(profileRow?.hasAttribute('hidden')).toBe(true);
     const field = host.querySelector<HTMLInputElement>('#text_edge_n');
     if (!field) throw new Error('no #text_edge_n');

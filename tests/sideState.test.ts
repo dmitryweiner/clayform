@@ -35,9 +35,9 @@ describe('текст на боку', () => {
     expect(sanitizeSideText({ edgeMm: 2, depthMm: 0 }).edgeMm).toBe(2);
   });
 
-  it('действующее сглаживание — не больше глубины, со знаком или без', () => {
-    expect(letterEdgeMm(2, 1.5)).toBe(1.5);
-    expect(letterEdgeMm(2, -0.8)).toBe(0.8);
+  it('действующее сглаживание — не больше половины глубины (её делят верх букв и основание), со знаком или без', () => {
+    expect(letterEdgeMm(2, 1.5)).toBe(0.75);
+    expect(letterEdgeMm(2, -0.8)).toBe(0.4);
     expect(letterEdgeMm(0.5, -3)).toBe(0.5);
     expect(letterEdgeMm(0.5, 0)).toBe(0);
   });

@@ -165,6 +165,12 @@ describe('гладкое поле и грубый оттиск', () => {
     expect(field.calm(...at(0, 30))).toBe(1);
   });
 
+  it('у сглаженных букв поле шире на галтели их основания', () => {
+    const edged = decalField([decal(TEXT, { depthMm: -0.8, edge: { sizeMm: 0.4, profile: 'fillet' } })], bowl.profile, bowl.heightMm);
+    expect(edged.calm(...at(2 + CALM_MARGIN_MM + 0.4 - 0.1, 0))).toBe(0);
+    expect(edged.calm(...at(2 + CALM_MARGIN_MM + 0.4 + CALM_FADE_MM + 1, 0))).toBe(1);
+  });
+
   it('оттиск — глубина надписи по её рисунку', () => {
     expect(field.proxy(...at(0, 0))).toBeCloseTo(-0.8, 3);
     expect(field.proxy(...at(10, 0))).toBe(0);

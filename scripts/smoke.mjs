@@ -698,10 +698,10 @@ async function scenario() {
     ['mark_margin', '30'],
     ['mark_margin', '1.5'],
     ['mark_depth', '1.5'],
-    // мягкий край букв: скругление, затем фаска во всю глубину
+    // мягкий край букв и устья вокруг них: скругление, затем фаска почти на половину глубины
     ['mark_edge', '0.6'],
     ['mark_edgeProfile', 'chamfer'],
-    ['mark_edge', '1.5'],
+    ['mark_edge', '0.7'],
     ['mark_edgeProfile', 'fillet'],
     ['mark_edge', '0.4'],
     ['mark_start', '180'],
@@ -843,8 +843,9 @@ async function scenario() {
     if (blockers) errors.push(`[decor:${name}] blockers="${blockers}"`);
     if (shotsDir) await page.screenshot({ path: `${shotsDir}/decor-${name}.png` });
   }
-  // Сглаживание букв: выпуклые — верхняя кромка, вдавленные — края дна
-  // канавки (террасы кита); точная сборка замкнута, STL выгружается.
+  // Сглаживание букв: выпуклые — верхняя кромка и основание, вдавленные —
+  // края дна канавки и её устье (террасы кита); точная сборка замкнута, STL
+  // выгружается.
   // Профиль виден только при сглаживании больше 0.
   await setOn('image', false);
   if (await page.locator('#text_edgeProfile').isVisible()) errors.push('[decor:edge] профиль виден без сглаживания');

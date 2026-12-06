@@ -56,18 +56,18 @@ describe('карточка клейма', () => {
     expect(host.querySelector('#card_markLogo')?.classList.contains('on')).toBe(false);
   });
 
-  it('сглаживание букв — после глубины, не глубже оттиска; профиль — только при сглаживании', () => {
+  it('сглаживание букв — после глубины, не больше половины оттиска; профиль — только при сглаживании', () => {
     const { host, mark } = setup({ ...defaultMark(), on: true });
     const ids = [...host.querySelectorAll('#card_mark input, #card_mark select')].map((n) => n.id);
     expect(ids.indexOf('mark_edge')).toBeGreaterThan(ids.indexOf('mark_depth_n'));
-    expect(host.querySelector<HTMLInputElement>('#mark_edge')?.max).toBe('0.5');
+    expect(host.querySelector<HTMLInputElement>('#mark_edge')?.max).toBe('0.25');
     const profileRow = host.querySelector('#mark_edgeProfile')?.closest('.row');
     expect(profileRow?.hasAttribute('hidden')).toBe(true);
     const field = host.querySelector<HTMLInputElement>('#mark_edge_n');
     if (!field) throw new Error('no #mark_edge_n');
-    field.value = '0.3';
+    field.value = '0.2';
     field.dispatchEvent(new Event('change'));
-    expect(mark().edgeMm).toBeCloseTo(0.3, 9);
+    expect(mark().edgeMm).toBeCloseTo(0.2, 9);
     expect(profileRow?.hasAttribute('hidden')).toBe(false);
   });
 

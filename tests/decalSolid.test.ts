@@ -53,6 +53,21 @@ function reachAtFront(positions: Float32Array): number {
   return max;
 }
 
+/** Дальше всего и ближе всего от оси рядом с бруском «I» (0,1…0,5 мм за его краем) на середине его высоты, мм. */
+function radiiBeside(positions: Float32Array): { max: number; min: number } {
+  let max = 0;
+  let min = Infinity;
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i];
+    const y = positions[i + 1];
+    const z = positions[i + 2];
+    if (y >= 0 || Math.abs(Math.abs(x) - 2.3) > 0.2 || Math.abs(z - 47.5) > 1) continue;
+    max = Math.max(max, Math.hypot(x, y));
+    min = Math.min(min, Math.hypot(x, y));
+  }
+  return { max, min };
+}
+
 const text = (over: Partial<AppState['sideText']>) => ({ ...defaultState().sideText, on: true, text: 'I', ...over });
 
 describe('текст на боку', () => {
@@ -79,32 +94,47 @@ describe('текст на боку', () => {
     expect(plain.volume - report.volume).toBeLessThan(110);
   });
 
-  it('выпуклый со сглаживанием: замкнут, высота та же, фаска срезала кромку по всему контуру', () => {
+  it('выпуклый со сглаживанием: замкнут, высота та же, верх скошен, основание расширено той же фаской', () => {
     const sharp = build(cup({ sideText: text({ depthMm: 1.5 }) }));
-    const { mesh, report } = build(cup({ sideText: text({ depthMm: 1.5, edgeMm: 1, edgeProfile: 'chamfer' }) }));
+    const { mesh, report } = build(cup({ sideText: text({ depthMm: 1.5, edgeMm: 0.75, edgeProfile: 'chamfer' }) }));
     expect(report.watertight).toBe(true);
-    // фаска 1 мм срезает r²/2 по контуру бруска в 28 мм — около 14 мм³
-    const cut = sharp.report.volume - report.volume;
-    expect(cut).toBeGreaterThan(9);
-    expect(cut).toBeLessThan(19);
+    // фаска верха срезает r²/2 по контуру бруска в 28 мм (около 8 мм³), фаска основания столько же
+    // добавляет и ещё немного на углах: объём почти как у острого
+    const added = report.volume - sharp.report.volume;
+    expect(added).toBeGreaterThan(-2);
+    expect(added).toBeLessThan(4);
     // верх бруска шириной 4 мм — больше двух фасок: он остаётся на полной высоте
-    expect(reachAtFront(mesh.positions) - reachAtFront(buildPlainFront())).toBeGreaterThan(1.3);
+    const front = reachAtFront(buildPlainFront());
+    expect(reachAtFront(mesh.positions) - front).toBeGreaterThan(1.3);
+    // рядом с бруском стенка поднимается к нему, у острого — нет
+    expect(radiiBeside(mesh.positions).max - front).toBeGreaterThan(0.2);
+    expect(radiiBeside(sharp.mesh.positions).max - front).toBeLessThan(0.05);
   });
 
-  it('вдавленный со сглаживанием: замкнут, края дна канавки скошены — вынуто меньше', () => {
+  it('вдавленный со сглаживанием: замкнут, края дна канавки и её устье скошены одной фаской', () => {
     const sharp = build(cup({ sideText: text({ depthMm: -1 }) }));
-    const { report, plain } = build(cup({ sideText: text({ depthMm: -1, edgeMm: 1, edgeProfile: 'chamfer' }) }));
+    const { mesh, report, plain } = build(cup({ sideText: text({ depthMm: -1, edgeMm: 0.5, edgeProfile: 'chamfer' }) }));
     expect(report.watertight).toBe(true);
+    // фаски дна оставляют r²/2 по контуру (3,5 мм³), фаска устья столько же вынимает
     const less = plain.volume - sharp.report.volume - (plain.volume - report.volume);
-    expect(less).toBeGreaterThan(9);
-    expect(less).toBeLessThan(19);
+    expect(less).toBeGreaterThan(-2);
+    expect(less).toBeLessThan(1.5);
+    // рядом с канавкой стенка опускается к ней
+    const front = reachAtFront(buildPlainFront());
+    expect(radiiBeside(mesh.positions).min - front).toBeLessThan(-0.1);
   });
 
-  it('скругление глубже надписи — во всю её глубину, не больше', () => {
+  it('сглаживание больше половины глубины — на половину её, не больше', () => {
     const deep = build(cup({ sideText: text({ depthMm: 1, edgeMm: 5 }) })).report;
-    const full = build(cup({ sideText: text({ depthMm: 1, edgeMm: 1 }) })).report;
+    const half = build(cup({ sideText: text({ depthMm: 1, edgeMm: 0.5 }) })).report;
     expect(deep.watertight).toBe(true);
-    expect(deep.volume).toBeCloseTo(full.volume, 3);
+    expect(deep.volume).toBeCloseTo(half.volume, 3);
+  });
+
+  it('галтели основания обрезаны по месту надписи: у дна в 2 мм галтель в 2,5 мм не уходит ниже стола', () => {
+    const { report } = build(cup({ sideText: text({ heightAt: 0, depthMm: 5, edgeMm: 2.5 }) }));
+    expect(report.watertight).toBe(true);
+    expect(report.bbox.min[2]).toBeGreaterThanOrEqual(-1e-4);
   });
 
   it('через шов u = 0 (носик, 90°) — замкнут', () => {

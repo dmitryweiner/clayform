@@ -7,6 +7,7 @@ import {
   markText,
   markLayout,
   markDepth,
+  markCap,
   markActive,
   sanitizeMarkRaster,
   MARK_TEXT_MAX,
@@ -161,41 +162,67 @@ describe('оттиск на дне', () => {
   /** Глубина в точке ровно на радиусе r, в середине строки (0,4 рад по часовой от «двенадцати», снизу x зеркален). */
   const onRadius = (depth: (x: number, y: number) => number, r: number): number => depth(-r * Math.sin(0.4), r * Math.cos(0.4));
 
-  it('сглаживание: середина штриха — на полной глубине, к краю глубина спадает по профилю', () => {
-    const depth = markDepth({ state: mark({ edgeMm: 0.5, edgeProfile: 'chamfer' }), strip: band() }, flat);
+  it('сглаживание: середина штриха — на полной глубине, к краю глубина спадает по профилю, снаружи дно сходит к канавке', () => {
+    const depth = markDepth({ state: mark({ depthMm: 1, edgeMm: 0.5, edgeProfile: 'chamfer' }), strip: band() }, flat);
     if (!depth) throw new Error('no depth');
-    expect(onRadius(depth, rTop - 1.5)).toBeCloseTo(0.5, 2);
-    // в 0,25 мм от края фаска в 0,5 мм отнимает 0,25
-    expect(onRadius(depth, rTop - 0.25)).toBeCloseTo(0.25, 2);
-    expect(onRadius(depth, rTop - 0.45)).toBeCloseTo(0.45, 2);
-    // скругление глубже фаски у края: четверть круга идёт над её прямой
-    const round = markDepth({ state: mark({ edgeMm: 0.5 }), strip: band() }, flat);
+    expect(onRadius(depth, rTop - 1.5)).toBeCloseTo(1, 2);
+    // в 0,25 мм от края внутри фаска в 0,5 мм отнимает 0,25
+    expect(onRadius(depth, rTop - 0.25)).toBeCloseTo(0.75, 2);
+    expect(onRadius(depth, rTop - 0.45)).toBeCloseTo(0.95, 2);
+    // снаружи — основание буквы на штампе: устье канавки срезано той же фаской, и за краем растра тоже
+    expect(onRadius(depth, rTop + 0.25)).toBeCloseTo(0.25, 2);
+    expect(onRadius(depth, rTop + 0.45)).toBeCloseTo(0.05, 2);
+    expect(onRadius(depth, rTop + 0.6)).toBe(0);
+    // и у внутреннего края штриха, внутри растра
+    expect(onRadius(depth, rTop - 3 - 0.25)).toBeCloseTo(0.25, 2);
+    // скругление глубже фаски у края дна канавки и мельче — у устья
+    const round = markDepth({ state: mark({ depthMm: 1, edgeMm: 0.5 }), strip: band() }, flat);
     if (!round) throw new Error('no depth');
-    expect(onRadius(round, rTop - 0.25)).toBeGreaterThan(0.25 + 0.1);
-    expect(onRadius(round, rTop - 1.5)).toBeCloseTo(0.5, 2);
+    expect(onRadius(round, rTop - 0.25)).toBeGreaterThan(0.75 + 0.1);
+    expect(onRadius(round, rTop + 0.25)).toBeLessThan(0.25 - 0.1);
+    expect(onRadius(round, rTop - 1.5)).toBeCloseTo(1, 2);
   });
 
-  it('сглаживание глубже оттиска — во всю его глубину, острые края — прежний оттиск', () => {
+  it('сглаживание больше половины оттиска — на половину его глубины, острые края — прежний оттиск', () => {
     const at = (over: Partial<MarkState>) => {
       const depth = markDepth({ state: mark(over), strip: band() }, flat);
       if (!depth) throw new Error('no depth');
-      return [rTop - 0.05, rTop - 0.25, rTop - 1.5].map((r) => onRadius(depth, r));
+      return [rTop + 0.1, rTop - 0.05, rTop - 0.25, rTop - 1.5].map((r) => onRadius(depth, r));
     };
-    expect(at({ edgeMm: 1.5 })).toEqual(at({ edgeMm: 0.5 }));
+    expect(at({ edgeMm: 1.5 })).toEqual(at({ edgeMm: 0.25 }));
     expect(at({ edgeMm: 0, edgeProfile: 'chamfer' })).toEqual(at({}));
-    expect(at({})[0]).toBeCloseTo(0.5, 3);
+    expect(at({})[1]).toBeCloseTo(0.5, 3);
+    expect(at({})[0]).toBe(0);
   });
 
   it('ужатая строка: расстояние до края меряется на дне, после ужатия', () => {
     // строка вдвое длиннее, чем влезет, — растр ужат примерно вдвое
     const long = strip(6000, 50, (_, row) => row < 30);
-    const input = { state: mark({ edgeMm: 0.5, edgeProfile: 'chamfer' }), strip: long };
+    const input = { state: mark({ depthMm: 1, edgeMm: 0.5, edgeProfile: 'chamfer' }), strip: long };
     const layout = markLayout(input.state, long, flat);
     const depth = markDepth(input, flat);
     if (!depth || !layout) throw new Error('no depth');
     expect(layout.scale).toBeLessThan(0.7);
-    // в 0,25 мм от края дна — всё ещё 0,25 мм фаски
-    expect(onRadius(depth, layout.rOut - 0.25)).toBeCloseTo(0.25, 1);
+    // в 0,25 мм от края дна — всё ещё 0,25 мм фаски, внутри и снаружи
+    expect(onRadius(depth, layout.rOut - 0.25)).toBeCloseTo(0.75, 1);
+    expect(onRadius(depth, layout.rOut + 0.25)).toBeCloseTo(0.25, 1);
+  });
+
+  it('устье первой буквы — и перед началом строки', () => {
+    // чернила с самого начала растра; снизу ось x зеркальна: перед началом — x > 0
+    const input = { state: mark({ depthMm: 1, edgeMm: 0.5, edgeProfile: 'chamfer' }), strip: strip(300, 50, (col) => col < 30) };
+    const depth = markDepth(input, flat);
+    if (!depth) throw new Error('no depth');
+    expect(depth(0.25, rMid)).toBeCloseTo(0.25, 1);
+    expect(depth(1, rMid)).toBe(0);
+  });
+
+  it('густая сетка дна захватывает и устья вокруг строки', () => {
+    const input = { state: mark({ depthMm: 1, edgeMm: 0.5 }), strip: band() };
+    const layout = markLayout(input.state, input.strip, flat);
+    const cap = markCap(input, flat, 0.2);
+    if (!layout || !cap) throw new Error('no mark');
+    expect(cap.dense?.[0]).toEqual({ from: layout.rIn - 0.5, to: layout.rOut + 0.5, stepMm: 0.2 });
   });
 
   it('лого сглаживание не трогает', () => {

@@ -13,13 +13,14 @@
 //
 // Сглаживание букв (`geo/letterEdge.ts`) у клейма — мягкий профиль рельефа:
 // глубина у края буквы спадает по профилю кита (`edgeInset`) в зависимости
-// от расстояния до контура (`geo/distance.ts`), как у оттиска штампа со
-// скруглёнными краями. Лого — картинка, его оно не трогает.
+// от расстояния до контура (`geo/distance.ts`), а снаружи дно тем же
+// профилем сходит к канавке — оттиск штампа, у букв которого скруглены и
+// верх, и основание. Лого — картинка, его оно не трогает.
 
 import type { EdgeProfile } from 'maker-kit/core/edges';
 import { edgeInset } from 'maker-kit/core/edges';
 import type { CapSpec } from './bottom';
-import { insideDistance } from './distance';
+import { insideDistance, outsideDistance } from './distance';
 import type { LetterEdge } from './letterEdge';
 import { defaultLetterEdge, letterEdgeMm, sanitizeLetterEdge } from './letterEdge';
 import type { Message } from './message';
@@ -266,31 +267,50 @@ function sample(pixels: Uint8Array, w: number, h: number, col: number, row: numb
   return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
 }
 
-/** Поле расстояний до края букв — одно на растр строки. */
-const distances = new WeakMap<MarkRaster, Float32Array>();
-let softCache: { strip: MarkRaster; key: string; pixels: Uint8Array } | null = null;
+/** Строка с мягкими краями: доли глубины, растр строки в поле по `pad` пикселей с каждой стороны. */
+interface SoftStrip {
+  pixels: Uint8Array;
+  w: number;
+  h: number;
+  pad: number;
+}
+
+/** Растр строки в поле и расстояния до края букв внутри и снаружи — одни на растр и ширину поля. */
+const distances = new WeakMap<MarkRaster, { pad: number; ink: Uint8Array; inside: Float32Array; outside: Float32Array }>();
+let softCache: { strip: MarkRaster; key: string; soft: SoftStrip } | null = null;
 
 /**
- * Строка с мягкими краями: покрытие пикселя, умноженное на долю глубины,
- * что остаётся там после спада по профилю. Расстояние до края буквы — в мм
- * на дне, то есть уже с ужатием строки (`mmPerPx`). Частично покрытые
- * пиксели у контура — снаружи: у них спад полный.
+ * Строка с мягкими краями: доля глубины в пикселе. Внутри буквы глубина у
+ * края спадает по профилю (края дна канавки), снаружи дно тем же профилем
+ * сходит к ней (устье — основание буквы на штампе); частично покрытый
+ * пиксель у контура — смесь обеих сторон по покрытию. Расстояния — в мм на
+ * дне, то есть уже с ужатием строки (`mmPerPx`). Поле вокруг растра — под
+ * устья, что выходят за буквы.
  */
-function softStrip(strip: MarkRaster, edgeMm: number, profile: EdgeProfile, depthMm: number, mmPerPx: number): Uint8Array {
+function softStrip(strip: MarkRaster, edgeMm: number, profile: EdgeProfile, depthMm: number, mmPerPx: number): SoftStrip {
   const key = `${edgeMm}|${profile}|${depthMm}|${mmPerPx}`;
-  if (softCache?.strip === strip && softCache.key === key) return softCache.pixels;
-  let distance = distances.get(strip);
-  if (!distance) {
-    distance = insideDistance(strip.pixels, strip.w, strip.h);
-    distances.set(strip, distance);
+  if (softCache?.strip === strip && softCache.key === key) return softCache.soft;
+  const pad = Math.ceil(edgeMm / mmPerPx) + 1;
+  const w = strip.w + 2 * pad;
+  const h = strip.h + 2 * pad;
+  let field = distances.get(strip);
+  if (field?.pad !== pad) {
+    const ink = new Uint8Array(w * h);
+    for (let row = 0; row < strip.h; row++) ink.set(strip.pixels.subarray(row * strip.w, (row + 1) * strip.w), (row + pad) * w + pad);
+    field = { pad, ink, inside: insideDistance(ink, w, h), outside: outsideDistance(ink, w, h) };
+    distances.set(strip, field);
   }
-  const pixels = new Uint8Array(strip.pixels.length);
+  const { ink, inside, outside } = field;
+  const pixels = new Uint8Array(ink.length);
   for (let i = 0; i < pixels.length; i++) {
-    const keep = 1 - edgeInset(edgeMm, profile, distance[i] * mmPerPx) / depthMm;
-    pixels[i] = Math.round(strip.pixels[i] * keep);
+    const cover = ink[i] / 255;
+    const floor = 1 - edgeInset(edgeMm, profile, inside[i] * mmPerPx) / depthMm;
+    const mouth = edgeInset(edgeMm, profile, outside[i] * mmPerPx) / depthMm;
+    pixels[i] = Math.round(255 * (cover * floor + (1 - cover) * mouth));
   }
-  softCache = { strip, key, pixels };
-  return pixels;
+  const soft = { pixels, w, h, pad };
+  softCache = { strip, key, soft };
+  return soft;
 }
 
 let logoCache: { data: string; decoded: DecodedImage | null } | null = null;
@@ -319,7 +339,11 @@ export function markDepth(input: MarkInput, flatMm: number): ((x: number, y: num
   const rMid = layout ? (layout.rIn + layout.rOut) / 2 : 0;
   const stripPx = layout && strip ? strip.mmPerPx * layout.scale : 1;
   const edgeMm = letterEdgeMm(mark.edgeMm, mark.depthMm);
-  const stripPixels = strip && edgeMm > 0 ? softStrip(strip, edgeMm, mark.edgeProfile, mark.depthMm, stripPx) : strip?.pixels;
+  const soft = strip && edgeMm > 0 ? softStrip(strip, edgeMm, mark.edgeProfile, mark.depthMm, stripPx) : null;
+  // устья выходят за полосу строки на поле мягкого растра
+  const ring = soft ? soft.pad * stripPx : 0;
+  // строка по кругу, px: устье первой буквы — перед её началом, на исходе круга
+  const turn = (2 * Math.PI * rMid) / stripPx;
   const tilt = ((mark.logo?.angleDeg ?? 0) * Math.PI) / 180;
   const cos = Math.cos(tilt);
   const sin = Math.sin(tilt);
@@ -332,9 +356,13 @@ export function markDepth(input: MarkInput, flatMm: number): ((x: number, y: num
     let value = 0;
     if (strip && layout) {
       const r = Math.hypot(X, Y);
-      if (r >= layout.rIn && r <= layout.rOut) {
+      if (r >= layout.rIn - ring && r <= layout.rOut + ring) {
         const along = (((Math.atan2(X, Y) - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-        value = sample(stripPixels ?? strip.pixels, strip.w, strip.h, (along * rMid) / stripPx, (layout.rOut - r) / stripPx);
+        const col = (along * rMid) / stripPx;
+        const row = (layout.rOut - r) / stripPx;
+        value = soft
+          ? sample(soft.pixels, soft.w, soft.h, (col > (strip.w + turn) / 2 ? col - turn : col) + soft.pad, row + soft.pad)
+          : sample(strip.pixels, strip.w, strip.h, col, row);
       }
     }
     if (logo) {
@@ -365,7 +393,10 @@ export function markCap(input: MarkInput | undefined, flatMm: number, stepMm: nu
   const mark = input.state;
   const dense: { from: number; to: number; stepMm: number }[] = [];
   const layout = markLayout(mark, input.strip, flatMm);
-  if (layout && layout.scale > 0) dense.push({ from: layout.rIn, to: layout.rOut, stepMm });
+  // и устья вокруг строки
+  const edgeMm = letterEdgeMm(mark.edgeMm, mark.depthMm);
+  if (layout && layout.scale > 0)
+    dense.push({ from: Math.max(0, layout.rIn - edgeMm), to: Math.min(flatMm, layout.rOut + edgeMm), stepMm });
   if (mark.logo) dense.push({ from: 0, to: (mark.logo.sizeMm / 2) * Math.SQRT2, stepMm });
   const limit = Math.max(0, maxDepthMm);
   const scale = mark.depthMm > limit ? limit / mark.depthMm : 1;

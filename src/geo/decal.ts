@@ -37,8 +37,8 @@ export interface Decal {
   /** выше этого, мм от дна, надпись срезается: там начинается заглаженная кромка */
   topMm: number;
   /**
-   * Сглаживание букв текста, мм — уже не больше глубины; нет поля — острые
-   * края, тело прежнее.
+   * Сглаживание букв текста, мм — верха и основания, уже не больше половины
+   * глубины; нет поля — острые края, тело прежнее.
    */
   edge?: { sizeMm: number; profile: EdgeProfile };
 }
@@ -46,8 +46,8 @@ export interface Decal {
 /** Ниже этого, мм от дна, надписи нет: там дно и его скругление. */
 export const DECAL_BOTTOM_MM = 2;
 /** Зазор до кромки и до самой себя по кругу, мм. */
-const DECAL_GAP_MM = 1;
-/** Под надписью и столько вокруг неё рельеф стоит ровным, мм. */
+export const DECAL_GAP_MM = 1;
+/** Под надписью и столько вокруг неё (и ещё галтели сглаженных букв) рельеф стоит ровным, мм. */
 export const CALM_MARGIN_MM = 2;
 /** За полем рельеф набирает силу на такой длине, мм. */
 export const CALM_FADE_MM = 3;
@@ -281,9 +281,11 @@ export function decalField(decals: readonly Decal[], profile: ProfileDef, height
   return {
     calm(u, v) {
       let weight = 1;
-      for (const { layout } of layouts) {
+      for (const { decal, layout } of layouts) {
         const [x, y] = layout.frame.local(u, v);
-        weight *= smoothstep((outside(layout.art, x, y) - CALM_MARGIN_MM) / CALM_FADE_MM);
+        // галтели основания сглаженных букв выходят за них на размер сглаживания
+        const margin = CALM_MARGIN_MM + (decal.edge?.sizeMm ?? 0);
+        weight *= smoothstep((outside(layout.art, x, y) - margin) / CALM_FADE_MM);
       }
       return weight;
     },

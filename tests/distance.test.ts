@@ -1,7 +1,8 @@
-// Расстояние от точек внутри маски до её края, в пикселях (точное
-// евклидово, Felzenszwalb–Huttenlocher): им клеймо мягчит края букв.
+// Расстояние от точек внутри маски до её края и от точек снаружи до неё, в
+// пикселях (точное евклидово, Felzenszwalb–Huttenlocher): им клеймо мягчит
+// края букв и устья канавок вокруг них.
 
-import { insideDistance } from '../src/geo/distance';
+import { insideDistance, outsideDistance } from '../src/geo/distance';
 
 const mask = (w: number, h: number, ink: (col: number, row: number) => boolean): Uint8Array => {
   const pixels = new Uint8Array(w * h);
@@ -48,5 +49,42 @@ describe('insideDistance', () => {
   it('порог — половина: светлее 50 % — внутри', () => {
     const pixels = new Uint8Array([0, 127, 128, 255, 0]);
     expect([...insideDistance(pixels, 5, 1)]).toEqual([0, 0, 0.5, 0.5, 0]);
+  });
+});
+
+describe('outsideDistance', () => {
+  it('внутри — 0, снаружи — от центра пикселя до края маски', () => {
+    // полоса в три пикселя: столбцы 2…4 из 7
+    const d = outsideDistance(
+      mask(7, 3, (col) => col >= 2 && col <= 4),
+      7,
+      3,
+    );
+    expect(Array.from(d.slice(7, 14))).toEqual([1.5, 0.5, 0, 0, 0, 0.5, 1.5]);
+  });
+
+  it('за краем растра — пусто: там букв нет', () => {
+    const d = outsideDistance(
+      mask(5, 1, (col) => col === 4),
+      5,
+      1,
+    );
+    expect([...d]).toEqual([3.5, 2.5, 1.5, 0.5, 0]);
+  });
+
+  it('евклидово: от угла квадрата по диагонали', () => {
+    const d = outsideDistance(
+      mask(5, 5, (col, row) => col === 0 && row === 0),
+      5,
+      5,
+    );
+    expect(d[3 * 5 + 4]).toBeCloseTo(5 - 0.5, 6);
+    expect(d[2 * 5 + 2]).toBeCloseTo(Math.sqrt(8) - 0.5, 6);
+  });
+
+  it('без букв — далеко, но конечно', () => {
+    const d = outsideDistance(new Uint8Array(4), 2, 2);
+    for (const v of d) expect(v).toBeGreaterThan(1e6);
+    for (const v of d) expect(Number.isFinite(v)).toBe(true);
   });
 });

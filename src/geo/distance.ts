@@ -1,7 +1,8 @@
-// Расстояние от точек внутри маски до её края — точное евклидово, за
-// линейное время (Felzenszwalb, Huttenlocher, «Distance Transforms of
-// Sampled Functions»: две прогонки одномерного преобразования, по столбцам
-// и по строкам). Им клеймо мягчит края букв (`geo/mark.ts`).
+// Расстояние от точек внутри маски до её края и от точек снаружи до неё —
+// точное евклидово, за линейное время (Felzenszwalb, Huttenlocher, «Distance
+// Transforms of Sampled Functions»: две прогонки одномерного преобразования,
+// по столбцам и по строкам). Им клеймо мягчит края букв и устья канавок
+// вокруг них (`geo/mark.ts`).
 
 /** Больше любого квадрата расстояния в растре, но конечное: ∞ − ∞ дал бы NaN. */
 const FAR = 1e20;
@@ -30,19 +31,8 @@ function envelope(f: Float64Array, n: number, d: Float64Array, v: Int32Array, z:
   }
 }
 
-/**
- * Для каждого пикселя маски (ряд 0 сверху, порог — половина) — расстояние
- * от его центра до края маски, px: до ближайшего центра пикселя снаружи
- * минус полпикселя. Снаружи — 0; за краем растра — снаружи.
- */
-export function insideDistance(pixels: Uint8Array, w: number, h: number): Float32Array {
-  // рамка в пиксель снаружи: край растра — тоже край маски
-  const W = w + 2;
-  const H = h + 2;
-  const grid = new Float64Array(W * H);
-  for (let row = 0; row < h; row++) {
-    for (let col = 0; col < w; col++) if (pixels[row * w + col] >= 128) grid[(row + 1) * W + col + 1] = FAR;
-  }
+/** Квадраты расстояний до ближайшей нулевой клетки сетки W × H, на месте. */
+function squaredDistances(grid: Float64Array, W: number, H: number): void {
   const n = Math.max(W, H);
   const f = new Float64Array(n);
   const d = new Float64Array(n);
@@ -58,6 +48,22 @@ export function insideDistance(pixels: Uint8Array, w: number, h: number): Float3
     envelope(f, W, d, v, z);
     for (let col = 0; col < W; col++) grid[row * W + col] = d[col];
   }
+}
+
+/**
+ * Для каждого пикселя маски (ряд 0 сверху, порог — половина) — расстояние
+ * от его центра до края маски, px: до ближайшего центра пикселя снаружи
+ * минус полпикселя. Снаружи — 0; за краем растра — снаружи.
+ */
+export function insideDistance(pixels: Uint8Array, w: number, h: number): Float32Array {
+  // рамка в пиксель снаружи: край растра — тоже край маски
+  const W = w + 2;
+  const H = h + 2;
+  const grid = new Float64Array(W * H);
+  for (let row = 0; row < h; row++) {
+    for (let col = 0; col < w; col++) if (pixels[row * w + col] >= 128) grid[(row + 1) * W + col + 1] = FAR;
+  }
+  squaredDistances(grid, W, H);
   const out = new Float32Array(w * h);
   for (let row = 0; row < h; row++) {
     for (let col = 0; col < w; col++) {
@@ -65,5 +71,19 @@ export function insideDistance(pixels: Uint8Array, w: number, h: number): Float3
       out[row * w + col] = squared > 0 ? Math.sqrt(squared) - 0.5 : 0;
     }
   }
+  return out;
+}
+
+/**
+ * Для каждого пикселя вне маски — расстояние от его центра до неё, px: до
+ * ближайшего центра пикселя маски минус полпикселя. В маске — 0; за краем
+ * растра маски нет. Без маски — очень далеко, но конечно.
+ */
+export function outsideDistance(pixels: Uint8Array, w: number, h: number): Float32Array {
+  const grid = new Float64Array(w * h);
+  for (let i = 0; i < grid.length; i++) if (pixels[i] < 128) grid[i] = FAR;
+  squaredDistances(grid, w, h);
+  const out = new Float32Array(w * h);
+  for (let i = 0; i < out.length; i++) out[i] = grid[i] > 0 ? Math.sqrt(grid[i]) - 0.5 : 0;
   return out;
 }

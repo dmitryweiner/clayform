@@ -1,6 +1,7 @@
 // Строки «Сглаживание букв» и «Профиль кромки» — общие у текста на боку и
 // клейма (`geo/letterEdge.ts`). Ползунок показывает то, что строится: не
-// больше глубины надписи; в состоянии размер остаётся, каким его задали.
+// больше половины глубины надписи; в состоянии размер остаётся, каким его
+// задали.
 
 import { EDGE_PROFILES } from 'maker-kit/core/edges';
 import type { LetterEdge } from '../geo/letterEdge';
@@ -19,7 +20,7 @@ export function letterEdgeControls<T extends LetterEdge & { depthMm: number }>(h
       label: 'letterEdge.label',
       hint,
       min: 0,
-      max: (s) => Math.max(MIN_RANGE_MM, Math.abs(s.depthMm)),
+      max: (s) => Math.max(MIN_RANGE_MM, letterEdgeMm(Infinity, s.depthMm)),
       step: 0.1,
       unit: 'unit.mm',
       get: (s) => letterEdgeMm(s.edgeMm, s.depthMm),
