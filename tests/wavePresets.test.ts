@@ -2,7 +2,8 @@
 // выбор пресета узнаётся списком, правка руками превращает его в «Свою».
 
 import { WAVE_PRESETS, applyWavePreset, wavePresetOf } from '../src/geo/wavePresets';
-import { defaultRelief, sanitizeRelief } from '../src/geo/relief';
+import { defaultRelief, reliefDepth, sanitizeRelief } from '../src/geo/relief';
+import { MIN_WALL_MM, defaultHollow } from '../src/geo/hollow';
 import type { ReliefState } from '../src/geo/relief';
 
 const custom = (): ReliefState => {
@@ -11,9 +12,22 @@ const custom = (): ReliefState => {
 };
 
 describe('пресеты волн', () => {
-  it('пять, id уникальны', () => {
-    expect(WAVE_PRESETS).toHaveLength(5);
-    expect(new Set(WAVE_PRESETS.map((preset) => preset.id)).size).toBe(5);
+  it('десять, id уникальны', () => {
+    expect(WAVE_PRESETS).toHaveLength(10);
+    expect(new Set(WAVE_PRESETS.map((preset) => preset.id)).size).toBe(10);
+  });
+
+  it('на стенке по умолчанию ни один не вдавлен глубже, чем она держит', () => {
+    // иначе узор открывается сразу с предупреждением «глубже стенки»
+    const floor = -(defaultHollow().wallMm - MIN_WALL_MM);
+    for (const preset of WAVE_PRESETS) {
+      const relief = applyWavePreset(defaultRelief(), preset.id);
+      let deepest = 0;
+      for (let i = 0; i < 360; i++) {
+        for (let j = 0; j <= 200; j++) deepest = Math.min(deepest, reliefDepth(relief, (2 * Math.PI * i) / 360, j / 200));
+      }
+      expect(deepest, preset.id).toBeGreaterThanOrEqual(floor);
+    }
   });
 
   it('числа пресета уже чистые: санация их не меняет', () => {

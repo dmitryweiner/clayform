@@ -133,6 +133,11 @@ export const ru = {
   'wavePreset.basket': 'Плетёнка',
   'wavePreset.flame': 'Пламя',
   'wavePreset.swirl': 'Вихрь',
+  'wavePreset.melon': 'Дыня',
+  'wavePreset.bands': 'Пояса',
+  'wavePreset.cone': 'Шишка',
+  'wavePreset.rings': 'Кольца',
+  'wavePreset.herringbone': 'Ёлочка',
 
   'wave2.title': 'Волна волны',
   'wave2.desc': 'Плетение — произведение двух волн: корзинка, вафля. Модуляция — вторая волна гнёт первую.',

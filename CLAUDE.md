@@ -407,7 +407,8 @@ manifold 542 КБ — и он грузится только воркером и 
 Смоук включает эффект `setOn(id, on)` (раскрыв карточку и внешнюю), а
 `snap.mjs` раскрывает свёрнутые карточки перед действием над их контролом.
 Готовый узор волны — `#wave_preset` (`''` — «Свой», `ripple`, `flow`,
-`basket`, `flame`, `swirl`; `geo/wavePresets.ts`).
+`basket`, `flame`, `swirl`, `melon`, `bands`, `cone`, `rings`,
+`herringbone`; `geo/wavePresets.ts`).
 
 Форма: высота — `#p_heightMm`, параметры семейства — `#p_<key>`.
 Скругления: `#p_baseFillet`, `#p_footFillet`. Выпуклость:

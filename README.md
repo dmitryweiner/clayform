@@ -61,9 +61,10 @@ whole — with 16 crests, pitches in multiples of ¹⁄₁₆ work.
 **A second wave** combines with the first in two ways. *Weave* is the
 product of the waves: one runs around, the other along the height, giving
 basketry or a waffle. *Modulation* lets the second wave bend the first,
-shifting its crests and changing their depth; stranger and richer. Five
-ready **patterns** (ripple, flow, basket, flame, swirl) set both waves at
-once: a good combination is hard to find by hand.
+shifting its crests and changing their depth; stranger and richer. Ten
+ready **patterns** (ripple, flow, basket, flame, swirl, melon, bands, pine
+cone, rings, herringbone) set both waves at once: a good combination is hard
+to find by hand.
 
 **Roulette** — a stamping wheel rolled along a band: plain band, rope, Greek
 key, zigzag, dots, diamonds, notches, lattice — or **your own image**. Up to

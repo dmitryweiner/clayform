@@ -128,6 +128,11 @@ export const en: Record<keyof typeof ru, string> = {
   'wavePreset.basket': 'Basket',
   'wavePreset.flame': 'Flame',
   'wavePreset.swirl': 'Swirl',
+  'wavePreset.melon': 'Melon',
+  'wavePreset.bands': 'Bands',
+  'wavePreset.cone': 'Pine cone',
+  'wavePreset.rings': 'Rings',
+  'wavePreset.herringbone': 'Herringbone',
 
   'wave2.title': 'Wave of a wave',
   'wave2.desc': 'Weave is the product of two waves: basketry, waffle. Modulation lets the second wave bend the first.',

@@ -9,7 +9,7 @@
 
 import type { ReliefState, Wave2State, WaveState } from './relief';
 
-export const WAVE_PRESET_IDS = ['ripple', 'flow', 'basket', 'flame', 'swirl'] as const;
+export const WAVE_PRESET_IDS = ['ripple', 'flow', 'basket', 'flame', 'swirl', 'melon', 'bands', 'cone', 'rings', 'herringbone'] as const;
 export type WavePresetId = (typeof WAVE_PRESET_IDS)[number];
 
 export interface WavePreset {
@@ -55,6 +55,44 @@ export const WAVE_PRESETS: readonly WavePreset[] = [
     id: 'swirl',
     wave: { axis: 'spiral', shape: 'rounded', freq: 12, ampMm: -1.2, phase: 0, spiralK: 2 },
     wave2: { on: true, mode: 'modulate', axis: 'z', shape: 'sin', freq: 1, phase: -0.25, fm: 0, am: 0.6, spiralK: 1 },
+  },
+  {
+    // дыня: дюжина бороздок, глубже всего на середине высоты и сходящих на
+    // нет к дну и к горлу. Вдвое глубже заданного в середине — поэтому 1,1:
+    // глубже стенка по умолчанию (3 мм) не держит
+    id: 'melon',
+    wave: { axis: 'theta', shape: 'thread', freq: 12, ampMm: -1.1, phase: 0, spiralK: 1 },
+    wave2: { on: true, mode: 'modulate', axis: 'z', shape: 'sin', freq: 1, phase: -0.25, fm: 0, am: 1, spiralK: 1 },
+  },
+  {
+    // пояса каннелюр у горла и у ножки, гладкое пузо между ними; фаза
+    // ставит оба пояса посередине зоны по умолчанию
+    id: 'bands',
+    wave: { axis: 'theta', shape: 'rounded', freq: 24, ampMm: 0.8, phase: 0, spiralK: 1 },
+    wave2: { on: true, mode: 'modulate', axis: 'z', shape: 'square', freq: 2, phase: -0.28, fm: 0, am: 1, spiralK: 1 },
+  },
+  {
+    // шишка: две встречные спирали плетением — ромбы, выпуклые и вдавленные
+    // вперемежку. Меандром вместо валиков край ромба на сетке идёт лесенкой
+    id: 'cone',
+    wave: { axis: 'spiral', shape: 'rounded', freq: 5, ampMm: 1.5, phase: 0, spiralK: 2 },
+    wave2: { on: true, mode: 'weave', axis: 'spiral', shape: 'rounded', freq: 5, ...QUIET, spiralK: -2 },
+  },
+  {
+    // гончарные кольца: частые валики, как от пальцев на круге, чуть гуляют
+    // и меняют глубину — три раза за оборот
+    id: 'rings',
+    wave: { axis: 'z', shape: 'rounded', freq: 16, ampMm: 0.7, phase: 0, spiralK: 1 },
+    wave2: { on: true, mode: 'modulate', axis: 'theta', shape: 'sin', freq: 3, phase: 0, fm: 0.12, am: 0.5, spiralK: 1 },
+  },
+  {
+    // ёлочка: тонкие валики вокруг оси, которые треугольная волна по высоте
+    // гнёт зигзагом. Одна из двух диагоналей зигзага идёт поперёк разреза
+    // ячеек сетки на треугольники, и на 192 край линии там — мелкой лесенкой;
+    // на 384 она вдвое мельче
+    id: 'herringbone',
+    wave: { axis: 'theta', shape: 'thread', freq: 12, ampMm: 1.4, phase: 0, spiralK: 1 },
+    wave2: { on: true, mode: 'modulate', axis: 'z', shape: 'tri', freq: 4, phase: 0, fm: 0.25, am: 0, spiralK: 1 },
   },
 ];
 

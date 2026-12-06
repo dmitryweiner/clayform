@@ -47,7 +47,7 @@ describe('карточка «Волна»', () => {
     expect(host.querySelectorAll(':scope > .fcard')).toHaveLength(2);
   });
 
-  it('список узоров: «Свой» и пять пресетов; «Свой» не выбирается', () => {
+  it('список узоров: «Свой» и все пресеты; «Свой» не выбирается', () => {
     const { host } = setup();
     const list = select(host, 'wave_preset');
     expect([...list.options].map((option) => option.value)).toEqual(['', ...WAVE_PRESETS.map((preset) => preset.id)]);

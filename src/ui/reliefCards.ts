@@ -48,6 +48,11 @@ const PRESET_LABELS: Record<WavePresetId, Key> = {
   basket: 'wavePreset.basket',
   flame: 'wavePreset.flame',
   swirl: 'wavePreset.swirl',
+  melon: 'wavePreset.melon',
+  bands: 'wavePreset.bands',
+  cone: 'wavePreset.cone',
+  rings: 'wavePreset.rings',
+  herringbone: 'wavePreset.herringbone',
 };
 
 const PRESET_OPTIONS: SelectOption[] = [
